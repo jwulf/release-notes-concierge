@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.window", "deno.ns"]
+  },
+  "tasks": {
+    "check": "deno run -A npm:@nanobpm/urban@^0.20.0 check",
+    "gen": "deno run -A npm:@nanobpm/urban@^0.20.0 gen",
+    "gen:check": "deno run -A npm:@nanobpm/urban@^0.20.0 gen --check",
+    "start": "deno run -A npm:@nanobpm/urban@^0.20.0 run",
+    "dev": "deno run -A npm:@nanobpm/urban@^0.20.0 dev",
+    "deploy": "deno run -A npm:@nanobpm/urban@^0.20.0 deploy"
+  },
+  "imports": {
+    "@nanobpm/urban": "npm:@nanobpm/urban@^0.20.0"
+  },
+  "nodeModulesDir": "auto"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "release-notes-concierge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "release-notes-concierge \u2014 an Urban app.",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "check": "urban check",
+    "gen": "urban gen",
+    "gen:check": "urban gen --check",
+    "start": "urban run",
+    "dev": "urban dev",
+    "deploy": "urban deploy",
+    "typecheck": "npm run gen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@nanobpm/urban": "^0.20.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

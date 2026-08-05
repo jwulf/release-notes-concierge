@@ -1,0 +1,53 @@
+{
+  "$schema": "https://nanobpm.io/spec-app/nano-app.schema.json",
+  "schemaVersion": 1,
+  "id": "release-notes-concierge",
+  "name": "release-notes-concierge",
+  "codename": "Urban",
+  "runtime": { "engine": "embedded", "node": "single" },
+
+  "models": {
+    "processes": ["processes/*.bpmn"],
+    "forms": ["forms/*.form"]
+  },
+
+  "data": {
+    "default": "app",
+    "sources": {
+      "app": {
+        "driver": "${NANO_APP_DB_DRIVER:-sqlite}",
+        "url": "${NANO_APP_DB_URL:-file:./db/app.db}",
+        "migrations": "db/migrations"
+      }
+    }
+  },
+
+  "types": {
+    "greeting": {
+      "name": "Greeting",
+      "table": "greetings",
+      "fields": {
+        "who": { "type": "string" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "datetime", "optional": true }
+      }
+    }
+  },
+
+  "triggers": [
+    {
+      "id": "greet-hook",
+      "type": "webhook",
+      "path": "/hooks/greet",
+      "action": { "message": "release-notes-concierge.greet-requested", "correlationKey": "= body.who" }
+    }
+  ],
+
+  "surfaces": {
+    "taskInbox": { "enabled": true, "path": "/tasks" }
+  },
+
+  "workers": [
+    { "taskType": "release-notes-concierge.greet", "handler": "workers/greet.ts" }
+  ]
+}
