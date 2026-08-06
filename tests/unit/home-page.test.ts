@@ -7,19 +7,18 @@ import { fileURLToPath } from "node:url";
 // Guards the approval-page wiring (sub-issue #4). The page is the human's surface
 // for approving a drafted release or sending it back for a re-draft. These tests
 // pin the message-correlation contract so a future edit can't silently break it or
-// cross-wire the two decisions:
+// cross-wire the two engine actions:
 //
-//   Approve         -> release-notes-concierge.approval-decision, decision=approve
-//                                                                 (correlationKey = draft id)
-//   Request changes -> release-notes-concierge.approval-decision, decision=request-changes
-//                                                                 (correlationKey = draft id,
+//   Approve         -> release-notes-concierge.approval-decision (decision=approve,         corr=id)
+//   Request changes -> release-notes-concierge.approval-decision (decision=request-changes, corr=id,
 //                                                                  feedback captured as `feedback`)
 //
-// The single `approval-decision` message is the one the BPMN process (#3) actually
-// awaits; the `decision` field is the discriminator its gateway routes on. Correlating
-// on the draft's own primary key (`id`, unique per row/instance) is what keeps two
-// concurrent drafts from cross-wiring: an approve/request-changes always reaches exactly
-// the instance awaiting that draft.
+// Both actions publish the *single* message the BPMN await-approval catch subscribes to
+// (approval-decision); the process's exclusive gateway routes on the `decision` variable.
+// Correlating on the draft's own primary key (`id`, unique per row/instance) is what
+// keeps two concurrent drafts from cross-wiring: an approve/request-changes always
+// reaches exactly the instance awaiting that draft. (The cross-slice conformance of this
+// message name against the model-derived set is enforced by approval-contract.test.ts.)
 
 const APPROVAL_MESSAGE = "release-notes-concierge.approval-decision";
 const APPROVE_DECISION = "approve";
@@ -107,31 +106,33 @@ describe("home.page.json — structure", () => {
 });
 
 describe("home.page.json — approve action", () => {
-	it("publishes the approval-decision message with decision=approve correlated by the draft id", () => {
+	it("publishes the approval-decision message with decision=approve, correlated by the draft id", () => {
 		const g = grid(loadPage());
-		const approve = (g.rowActions ?? []).find(
-			(a) =>
-				(a.action.variables as { decision?: string })?.decision ===
-				APPROVE_DECISION,
-		);
+		const approve = (g.rowActions ?? []).find((a) => a.label === "Approve");
 		assert.ok(approve, "an Approve row action must exist");
 		assert.equal(approve.action.kind, "publishMessage");
 		assert.equal(approve.action.message, APPROVAL_MESSAGE);
 		assert.equal(approve.action.correlationKeyField, CORRELATION_KEY_FIELD);
+		assert.equal(
+			approve.action.variables?.decision,
+			APPROVE_DECISION,
+			"approve must send decision=approve so the gateway routes it to publish",
+		);
 	});
 });
 
 describe("home.page.json — request-changes action", () => {
-	it("publishes the approval-decision message with decision=request-changes and captures feedback", () => {
+	it("publishes the approval-decision message with a non-approve decision and captures feedback", () => {
 		const form = grid(loadPage()).detail?.form;
 		assert.ok(form, "the detail view must have a request-changes form");
 		assert.equal(form.action.kind, "publishMessage");
 		assert.equal(form.action.message, APPROVAL_MESSAGE);
-		assert.equal(
-			(form.action.variables as { decision?: string })?.decision,
-			REQUEST_CHANGES_DECISION,
-		);
 		assert.equal(form.action.correlationKeyField, CORRELATION_KEY_FIELD);
+		assert.equal(
+			form.action.variables?.decision,
+			REQUEST_CHANGES_DECISION,
+			"request-changes must send a non-approve decision so the gateway routes it to revise",
+		);
 		// The reviewer's feedback text must be threaded to the revise task.
 		assert.equal(
 			form.inputKey,
@@ -142,25 +143,20 @@ describe("home.page.json — request-changes action", () => {
 });
 
 describe("home.page.json — no message cross-wire", () => {
-	it("approve and request-changes share one message + unique key but distinct decisions", () => {
+	it("approve and request-changes share one message but distinct decisions on one unique correlation key", () => {
 		const g = grid(loadPage());
-		const approve = (g.rowActions ?? []).find(
-			(a) =>
-				(a.action.variables as { decision?: string })?.decision ===
-				APPROVE_DECISION,
-		);
+		const approve = (g.rowActions ?? []).find((a) => a.label === "Approve");
 		const form = g.detail?.form;
 		assert.ok(approve && form);
-		// Same model-declared message (what the process actually awaits), routed by decision.
-		assert.equal(approve.action.message, APPROVAL_MESSAGE);
-		assert.equal(form.action.message, APPROVAL_MESSAGE);
-		// Distinct decisions: an approve can never be mistaken for a request-changes.
+		// Same message (the one the catch subscribes to), discriminated by decision:
+		// an approve can never be mistaken for a request-changes.
+		assert.equal(approve.action.message, form.action.message);
 		assert.notEqual(
-			(approve.action.variables as { decision?: string })?.decision,
-			(form.action.variables as { decision?: string })?.decision,
+			approve.action.variables?.decision,
+			form.action.variables?.decision,
 		);
 		// Same correlation key field, which is the draft's own primary key: unique per
-		// instance, so neither decision can leak into another draft's process instance.
+		// instance, so neither action can leak into another draft's process instance.
 		assert.equal(
 			approve.action.correlationKeyField,
 			form.action.correlationKeyField,
