@@ -23,6 +23,38 @@
     }
   },
 
+  "connections": {
+    "release-webhook": {
+      "type": "hmac",
+      "secret": "${RELEASE_WEBHOOK_SECRET}"
+    }
+  },
+
+  "security": {
+    "mode": "oidc",
+    "providers": [
+      {
+        "id": "github",
+        "type": "oidc",
+        "preset": "github",
+        "clientId": "${OIDC_CLIENT_ID}",
+        "clientSecret": "${OIDC_CLIENT_SECRET}"
+      }
+    ],
+    "roles": ["admin", "user"],
+    "rules": {
+      "actions": {
+        "message/release-notes-concierge.approve": ["admin"],
+        "message/release-notes-concierge.request-changes": ["admin"],
+        "message/release-notes-concierge.release-requested": ["admin"],
+        "start/*": ["admin"]
+      },
+      "surfaces": {
+        "pages/*": ["admin", "user"]
+      }
+    }
+  },
+
   "types": {
     "greeting": {
       "name": "Greeting",
@@ -60,6 +92,7 @@
       "id": "release-hook",
       "type": "webhook",
       "path": "/hooks/release",
+      "auth": "hmac:release-webhook",
       "action": {
         "message": "release-notes-concierge.release-requested",
         "correlationKey": "= body.repo"

@@ -18,6 +18,7 @@ import {
 	type UpsertReleaseInput,
 	upsertRelease,
 } from "./lib/github-release.ts";
+import { assertRepoAllowed, parseAllowedRepos } from "./lib/repo-allowlist.ts";
 
 /** The status a draft row carries once its release is live. */
 export const PUBLISHED_STATUS = "published";
@@ -164,6 +165,13 @@ export async function publish(
 	app: AppApi,
 ): Promise<PublishResult> {
 	const input = coerceInput(job.variables);
+
+	// Authorization boundary: the target repo comes from untrusted webhook input, so
+	// refuse to publish to any repo that is not explicitly allow-listed. This runs
+	// before the GitHub side effect, so an unauthorized target never reaches the API.
+	const allowed = parseAllowedRepos(app.env("RELEASE_ALLOWED_REPOS"));
+	assertRepoAllowed(input.repo, allowed);
+
 	const token = resolveToken(app);
 	const apiUrl = app.env("GITHUB_API_URL");
 
