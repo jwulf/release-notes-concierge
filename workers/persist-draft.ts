@@ -80,3 +80,9 @@ export async function persistDraft(
 	});
 	return { status: AWAITING_APPROVAL_STATUS };
 }
+
+// The `release-notes-concierge.persist-draft` job type's last dotted segment
+// (`persist-draft`) contains a dash, so it can't be a JS identifier and no named
+// export can match it under the runtime's resolution order (handlers map → named
+// export → default). Export the handler as `default` so the runtime resolves it.
+export default persistDraft;
