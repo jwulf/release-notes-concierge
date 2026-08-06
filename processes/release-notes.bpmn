@@ -46,6 +46,10 @@
         <nano:shape id="DraftNotesOut" name="Draft/revise notes (agent) — result">
           <nano:extend name="notes_md" type="string" />
         </nano:shape>
+        <nano:shape id="PersistIn" name="Persist drafted notes — input">
+          <nano:extend name="draftId" type="string" />
+          <nano:extend name="notes_md" type="string" />
+        </nano:shape>
         <nano:shape id="ApprovalDecision" name="approval-decision message payload">
           <nano:extend name="decision" type="string" />
           <nano:extend name="feedback" type="string" optional="true" />
@@ -97,11 +101,10 @@
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>f_collect_draft</bpmn:incoming>
-      <bpmn:outgoing>f_draft_await</bpmn:outgoing>
+      <bpmn:outgoing>f_draft_persist</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:intermediateCatchEvent id="await-approval" name="Await approval">
-      <bpmn:incoming>f_draft_await</bpmn:incoming>
-      <bpmn:incoming>f_revise_await</bpmn:incoming>
+      <bpmn:incoming>f_persist_await</bpmn:incoming>
       <bpmn:outgoing>f_await_gw</bpmn:outgoing>
       <bpmn:messageEventDefinition id="med_approvalDecision" messageRef="Message_approvalDecision" />
     </bpmn:intermediateCatchEvent>
@@ -129,7 +132,22 @@
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>f_request</bpmn:incoming>
-      <bpmn:outgoing>f_revise_await</bpmn:outgoing>
+      <bpmn:outgoing>f_revise_persist</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="persist" name="Persist drafted notes">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="release-notes-concierge.persist-draft" />
+        <zeebe:properties>
+          <zeebe:property name="io.nanobpm.dataEnvelope.in" value="PersistIn" />
+        </zeebe:properties>
+        <zeebe:ioMapping>
+          <zeebe:input source="=draftId" target="draftId" />
+          <zeebe:input source="=notes_md" target="notes_md" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_draft_persist</bpmn:incoming>
+      <bpmn:incoming>f_revise_persist</bpmn:incoming>
+      <bpmn:outgoing>f_persist_await</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="publish" name="Publish release">
       <bpmn:extensionElements>
@@ -153,13 +171,14 @@
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="f_start" sourceRef="Start" targetRef="collect" />
     <bpmn:sequenceFlow id="f_collect_draft" sourceRef="collect" targetRef="draft" />
-    <bpmn:sequenceFlow id="f_draft_await" sourceRef="draft" targetRef="await-approval" />
+    <bpmn:sequenceFlow id="f_draft_persist" sourceRef="draft" targetRef="persist" />
+    <bpmn:sequenceFlow id="f_persist_await" sourceRef="persist" targetRef="await-approval" />
     <bpmn:sequenceFlow id="f_await_gw" sourceRef="await-approval" targetRef="gw-decision" />
     <bpmn:sequenceFlow id="f_approve" name="approve" sourceRef="gw-decision" targetRef="publish">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=decision = "approve"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="f_request" name="request changes" sourceRef="gw-decision" targetRef="revise" />
-    <bpmn:sequenceFlow id="f_revise_await" sourceRef="revise" targetRef="await-approval" />
+    <bpmn:sequenceFlow id="f_revise_persist" sourceRef="revise" targetRef="persist" />
     <bpmn:sequenceFlow id="f_publish_end" sourceRef="publish" targetRef="End" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_release_notes">
