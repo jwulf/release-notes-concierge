@@ -50,8 +50,9 @@
             "showWhenField": "status",
             "action": {
               "kind": "publishMessage",
-              "message": "release-notes-concierge.approve",
-              "correlationKeyField": "id"
+              "message": "release-notes-concierge.approval-decision",
+              "correlationKeyField": "id",
+              "variables": { "decision": "approve" }
             }
           }
         ],
@@ -75,8 +76,9 @@
             "submitLabel": "Request changes",
             "action": {
               "kind": "publishMessage",
-              "message": "release-notes-concierge.request-changes",
-              "correlationKeyField": "id"
+              "message": "release-notes-concierge.approval-decision",
+              "correlationKeyField": "id",
+              "variables": { "decision": "request-changes" }
             }
           }
         }
