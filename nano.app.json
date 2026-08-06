@@ -8,7 +8,8 @@
 
   "models": {
     "processes": ["processes/*.bpmn"],
-    "forms": ["forms/*.form"]
+    "forms": ["forms/*.form"],
+    "templates": ["prompts/*.md"]
   },
 
   "data": {
@@ -40,6 +41,15 @@
       "type": "webhook",
       "path": "/hooks/greet",
       "action": { "message": "release-notes-concierge.greet-requested", "correlationKey": "= body.who" }
+    },
+    {
+      "id": "release-hook",
+      "type": "webhook",
+      "path": "/hooks/release",
+      "action": {
+        "message": "release-notes-concierge.release-requested",
+        "correlationKey": "= body.repo"
+      }
     }
   ],
 
