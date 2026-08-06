@@ -64,13 +64,31 @@ function bpmnFiles(): string[] {
 		.map((f) => path.join(PROCESSES_DIR, f));
 }
 
-/** All `bpmn:message` names declared across every process model. */
-function declaredMessageNames(): Set<string> {
+/**
+ * Names of every `bpmn:message` a `messageEventDefinition` actually catches.
+ *
+ * A `<bpmn:message>` can be *declared* (even carrying a zeebe:subscription) without
+ * ever being referenced by a `<bpmn:messageEventDefinition messageRef="…">`. Such a
+ * message is never caught, so publishing to it would still park the token forever.
+ * We therefore only count messages that are actually wired into a catch: map every
+ * declared message id → name, then keep only the names whose id a
+ * messageEventDefinition references.
+ */
+function caughtMessageNames(): Set<string> {
 	const names = new Set<string>();
 	for (const file of bpmnFiles()) {
 		const xml = readFileSync(file, "utf8");
-		for (const m of xml.matchAll(/<bpmn:message\b[^>]*\bname="([^"]+)"/g)) {
-			names.add(m[1]);
+		const idToName = new Map<string, string>();
+		for (const m of xml.matchAll(/<bpmn:message\b([^>]*)>/g)) {
+			const id = m[1].match(/\bid="([^"]+)"/)?.[1];
+			const name = m[1].match(/\bname="([^"]+)"/)?.[1];
+			if (id && name) idToName.set(id, name);
+		}
+		for (const m of xml.matchAll(
+			/<bpmn:messageEventDefinition\b[^>]*\bmessageRef="([^"]+)"/g,
+		)) {
+			const name = idToName.get(m[1]);
+			if (name) names.add(name);
 		}
 	}
 	return names;
@@ -88,10 +106,10 @@ function pagePublishActions(): MessageAction[] {
 
 describe("page ↔ process message-name conformance (seam #3↔#4)", () => {
 	it("every message a page publishes is one the BPMN actually catches", () => {
-		const declared = declaredMessageNames();
+		const declared = caughtMessageNames();
 		assert.ok(
 			declared.size > 0,
-			"expected at least one bpmn:message across processes/*.bpmn",
+			"expected at least one caught bpmn:message across processes/*.bpmn",
 		);
 		const actions = pagePublishActions();
 		assert.ok(
@@ -101,9 +119,10 @@ describe("page ↔ process message-name conformance (seam #3↔#4)", () => {
 		for (const a of actions) {
 			assert.ok(
 				declared.has(a.message as string),
-				`page publishes "${a.message}" but no bpmn:message declares it ` +
-					`(declared: ${[...declared].join(", ")}). A page action whose ` +
-					`message name the process never catches parks the token forever.`,
+				`page publishes "${a.message}" but no bpmn:message the process ` +
+					`catches declares it (caught: ${[...declared].join(", ")}). A page ` +
+					`action whose message name the process never catches parks the ` +
+					`token forever.`,
 			);
 		}
 	});

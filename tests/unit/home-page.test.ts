@@ -114,7 +114,13 @@ describe("home.page.json — structure", () => {
 describe("home.page.json — approve action", () => {
 	it("publishes the approval-decision message with decision=approve, correlated by the draft id", () => {
 		const g = grid(loadPage());
-		const approve = (g.rowActions ?? []).find((a) => a.label === "Approve");
+		// Locate Approve by its wiring shape (publishMessage + decision="approve"),
+		// not its UI label: a copy change to the label must not fail this contract test.
+		const approve = (g.rowActions ?? []).find(
+			(a) =>
+				a.action.kind === "publishMessage" &&
+				a.action.variables?.decision === "approve",
+		);
 		assert.ok(approve, "an Approve row action must exist");
 		assert.equal(approve.action.kind, "publishMessage");
 		assert.equal(
@@ -158,7 +164,11 @@ describe("home.page.json — request-changes action", () => {
 describe("home.page.json — no decision cross-wire", () => {
 	it("approve and request-changes share one message + unique correlation key but carry distinct decisions", () => {
 		const g = grid(loadPage());
-		const approve = (g.rowActions ?? []).find((a) => a.label === "Approve");
+		const approve = (g.rowActions ?? []).find(
+			(a) =>
+				a.action.kind === "publishMessage" &&
+				a.action.variables?.decision === "approve",
+		);
 		const form = g.detail?.form;
 		assert.ok(approve && form);
 		// Both publish the single message the process catches: distinguishing them by

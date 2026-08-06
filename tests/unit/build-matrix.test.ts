@@ -40,10 +40,14 @@ function tsconfigIncludes(): string[] {
 /** The single `deno check ...` command line from the CI workflow. */
 function ciDenoCheckCommand(): string {
 	const ci = read(".github/workflows/ci.yml");
+	// Locate the `deno check …` invocation itself rather than requiring it to sit on
+	// the same line as `run:`. This survives a refactor to a `run: |` multi-line block
+	// or a step rename/move — the guard tracks the actual command, not its YAML shape.
 	const line = ci
 		.split("\n")
 		.map((l) => l.trim())
-		.find((l) => l.startsWith("run:") && l.includes("deno check"));
+		.map((l) => l.replace(/^run:\s*/, ""))
+		.find((l) => l.startsWith("deno check"));
 	assert.ok(
 		line,
 		"CI must contain a `deno check` step — the host-agnostic guard",
