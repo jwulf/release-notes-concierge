@@ -34,7 +34,10 @@ const page = JSON.parse(read("pages/home.page.json")) as Page;
 /** Parse a derived `export type X = "a" | "b";` string-literal union into a Set. */
 function derivedUnion(file: string, typeName: string): Set<string> {
 	const src = read(file);
-	const m = new RegExp(`export type ${typeName} =([^;]+);`).exec(src);
+	// Tolerate incidental whitespace in the generated SDK (spaces/newlines
+	// around the type name and `=`) so this guard only fails on real contract
+	// drift, not on a reformat of semantically-identical output.
+	const m = new RegExp(`export type\\s+${typeName}\\s*=([^;]+);`).exec(src);
 	assert.ok(m, `expected \`export type ${typeName}\` in ${file}`);
 	const names = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 	assert.ok(names.length > 0, `${typeName} union parsed no members`);
@@ -74,10 +77,16 @@ function bpmnMessageNames(): Set<string> {
 function ioInputs(taskId: string): Map<string, string> {
 	const body = elementBody("serviceTask", taskId);
 	const map = new Map<string, string>();
-	for (const m of body.matchAll(
-		/<zeebe:input\b[^>]*\bsource="([^"]*)"[^>]*\btarget="([^"]+)"/g,
-	))
-		map.set(m[2], m[1]);
+	// XML attribute order is not significant, so pull source/target out of each
+	// <zeebe:input> tag independently rather than assuming `source` precedes
+	// `target` (a re-export/formatter could swap them without semantic change).
+	for (const m of body.matchAll(/<zeebe:input\b([^>]*)>/g)) {
+		const attrs = m[1];
+		const source = /\bsource="([^"]*)"/.exec(attrs)?.[1];
+		const target = /\btarget="([^"]+)"/.exec(attrs)?.[1];
+		if (source === undefined || target === undefined) continue;
+		map.set(target, source);
+	}
 	return map;
 }
 
