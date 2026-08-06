@@ -66,10 +66,12 @@ npm run verify     # gen && lint && typecheck && test && check
 - **check** — `urban check` validates the manifest and models.
 
 The Urban runtime is host-agnostic: the app also typechecks under Deno
-(`deno check --node-modules-dir=none main.ts 'workers/**/*.ts' 'tests/**/*.ts'`) and
-runs with `deno task start`. **CI runs the full Node pipeline _and_ the Deno
+(`deno check --node-modules-dir=none main.ts 'app/**/*.ts' 'workers/**/*.ts' 'tests/**/*.ts'`)
+and runs with `deno task start`. **CI runs the full Node pipeline _and_ the Deno
 typecheck on every PR** (`.github/workflows/ci.yml`), so all sub-issue PRs are gated
-by these same conventions.
+by these same conventions. The Deno scope mirrors the Node typecheck
+(`tsconfig.check.json`) so a Deno-only breakage in any source root — `app/`,
+`workers/`, `tests/`, … — is caught on both hosts.
 
 ### Git hooks
 

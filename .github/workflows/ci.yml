@@ -55,5 +55,8 @@ jobs:
       # Host-agnostic guard: the app must also typecheck under Deno.
       # --node-modules-dir=none resolves npm deps from Deno's cache instead of
       # relinking the npm-installed node_modules (dev tooling like biome).
+      # Scope must mirror the Node typecheck (tsconfig.check.json) so a Deno-only
+      # breakage in ANY checked source root — including app/ — is caught here, not
+      # left to slip through as it once did when app/ was omitted (QA6).
       - name: Typecheck (Deno)
-        run: deno check --node-modules-dir=none main.ts 'workers/**/*.ts' 'tests/**/*.ts'
+        run: deno check --node-modules-dir=none main.ts 'app/**/*.ts' 'workers/**/*.ts' 'tests/**/*.ts'
