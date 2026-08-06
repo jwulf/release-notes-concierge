@@ -19,10 +19,15 @@ const xml = readFileSync(bpmnPath, "utf8");
  * can assert reachability instead of brittle substring order. */
 function flowGraph(src: string): Map<string, string[]> {
 	const graph = new Map<string, string[]>();
-	const re =
-		/<bpmn:sequenceFlow\b[^>]*\bsourceRef="([^"]+)"[^>]*\btargetRef="([^"]+)"/g;
-	for (let m = re.exec(src); m !== null; m = re.exec(src)) {
-		const [, from, to] = m;
+	// Match each sequenceFlow tag, then pull sourceRef/targetRef out of its
+	// attributes independently — XML attribute order is not significant, so we
+	// must not assume sourceRef precedes targetRef (a re-export could swap them).
+	const tagRe = /<bpmn:sequenceFlow\b([^>]*)>/g;
+	for (let m = tagRe.exec(src); m !== null; m = tagRe.exec(src)) {
+		const attrs = m[1];
+		const from = /\bsourceRef="([^"]+)"/.exec(attrs)?.[1];
+		const to = /\btargetRef="([^"]+)"/.exec(attrs)?.[1];
+		if (from === undefined || to === undefined) continue;
 		const outs = graph.get(from) ?? [];
 		outs.push(to);
 		graph.set(from, outs);

@@ -18,7 +18,7 @@ return it. The Nano process owns the durable wait for the next approval — do
 
 ## What to produce
 
-Re-produce `notes_md` (the full Markdown release body), incorporating the
+Reproduce `notes_md` (the full Markdown release body), incorporating the
 reviewer's `feedback`:
 
 - honour the specific changes the reviewer asked for,

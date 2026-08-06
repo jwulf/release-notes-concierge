@@ -140,6 +140,8 @@
         <zeebe:ioMapping>
           <zeebe:input source="=draftId" target="draftId" />
           <zeebe:input source="=repo" target="repo" />
+          <zeebe:input source="=if (is defined(sinceTag)) then sinceTag else null" target="sinceTag" />
+          <zeebe:input source="=if (is defined(head)) then head else null" target="head" />
           <zeebe:input source="=notes_md" target="notes_md" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>

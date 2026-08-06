@@ -12,7 +12,7 @@ owns the durable wait for human approval — do **not** block waiting for it.
 | `draftId`  | the `release_drafts` row id this draft belongs to                       |
 | `repo`     | `owner/name` the release is for                                         |
 | `prs`      | list of PRs merged since the last tag: `{ number, title, author, labels, merged_at }` |
-| `feedback` | reviewer change-request text on a resume; `null` on the first draft     |
+| `feedback` | reviewer change-request text when re-drafting (revise path); `null` on the first draft |
 | `prompt`   | this document                                                           |
 
 ## What to produce
