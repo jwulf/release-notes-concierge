@@ -8,19 +8,26 @@
     "node": ">=22.6"
   },
   "scripts": {
-    "check": "urban check",
+    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && sh -c 'hp=$(git config --local --get core.hooksPath 2>/dev/null || true); if [ -z \"$hp\" ] || [ \"$hp\" = \".githooks\" ]; then git config --local core.hooksPath .githooks; else echo \"prepare: leaving existing core.hooksPath=$hp\"; fi' || true",
     "gen": "urban gen",
     "gen:check": "urban gen --check",
+    "check": "urban check",
+    "lint": "biome check",
+    "lint:fix": "biome check --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:integration": "node --experimental-strip-types --test tests/integration/*.test.ts",
+    "verify": "npm run gen && npm run lint && npm run typecheck && npm run test && npm run check",
     "start": "urban run",
     "dev": "urban dev",
-    "deploy": "urban deploy",
-    "typecheck": "npm run gen && tsc --noEmit"
+    "deploy": "urban deploy"
   },
   "dependencies": {
     "@nanobpm/urban": "^0.20.0"
   },
   "devDependencies": {
-    "typescript": "^5.6.0",
-    "@types/node": "^22.0.0"
+    "@biomejs/biome": "^2.4.11",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
   }
 }

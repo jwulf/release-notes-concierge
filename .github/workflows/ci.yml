@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  typecheck:
-    name: typecheck (Node + Deno)
+  verify:
+    name: verify (Node + Deno)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,12 +21,23 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck (Node / tsc)
+      # The same gates every subsequent sub-issue PR is measured against.
+      - name: Generate typed artifacts (urban gen)
+        run: npm run gen
+
+      - name: Lint (biome)
+        run: npm run lint
+
+      - name: Typecheck (tsc)
         run: npm run typecheck
+
+      - name: Test (node --test)
+        run: npm run test
 
       - name: Validate manifest (urban check)
         run: npm run check
@@ -36,5 +47,8 @@ jobs:
         with:
           deno-version: v2.x
 
+      # Host-agnostic guard: the app must also typecheck under Deno.
+      # --node-modules-dir=none resolves npm deps from Deno's cache instead of
+      # relinking the npm-installed node_modules (dev tooling like biome).
       - name: Typecheck (Deno)
-        run: deno check main.ts 'workers/**/*.ts'
+        run: deno check --node-modules-dir=none main.ts 'workers/**/*.ts' 'tests/**/*.ts'
