@@ -24,17 +24,17 @@ export async function collect(
 	}
 	const sinceTag =
 		typeof job.variables.since_tag === "string" &&
-		job.variables.since_tag !== ""
-			? job.variables.since_tag
+		job.variables.since_tag.trim() !== ""
+			? job.variables.since_tag.trim()
 			: undefined;
 	const head =
-		typeof job.variables.head === "string" && job.variables.head !== ""
-			? job.variables.head
+		typeof job.variables.head === "string" && job.variables.head.trim() !== ""
+			? job.variables.head.trim()
 			: undefined;
 
 	const prs = await collectMergedPrs(repo, {
 		sinceTag,
-		token: app.env("GITHUB_TOKEN") ?? app.env("GH_TOKEN"),
+		token: app.env("GITHUB_TOKEN") || app.env("GH_TOKEN") || undefined,
 	});
 
 	const drafts = app.data.repo("releaseDraft");

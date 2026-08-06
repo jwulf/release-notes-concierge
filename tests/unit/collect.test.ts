@@ -214,6 +214,43 @@ describe("collectMergedPrs — since-tag boundary", () => {
 		assert.ok(!calls.some((c) => c.endsWith("/releases/latest")));
 		assert.ok(calls.some((c) => c.includes("/commits/v1.2.3")));
 	});
+
+	it("uses an explicit sinceDate, bypassing tag + release resolution", async () => {
+		const { fetch, calls } = makeFetch({
+			latestTag: "v9.9.9",
+			tagDate: "2024-03-01T00:00:00Z",
+			pulls: [
+				pull({
+					number: 8,
+					merged_at: "2024-06-05T00:00:00Z",
+					updated_at: "2024-06-05T00:00:00Z",
+				}),
+				// exactly at the cutoff -> excluded (strictly-after boundary)
+				pull({
+					number: 7,
+					merged_at: "2024-06-01T00:00:00Z",
+					updated_at: "2024-06-01T00:00:00Z",
+				}),
+				// before the cutoff -> excluded
+				pull({
+					number: 6,
+					merged_at: "2024-05-20T00:00:00Z",
+					updated_at: "2024-06-02T00:00:00Z",
+				}),
+			],
+		});
+		const prs = await collectMergedPrs("o/r", {
+			fetch,
+			sinceDate: "2024-06-01T00:00:00Z",
+		});
+		assert.deepEqual(
+			prs.map((p) => p.number),
+			[8],
+		);
+		// Neither releases/latest nor any tag commit lookup should be consulted.
+		assert.ok(!calls.some((c) => c.endsWith("/releases/latest")));
+		assert.ok(!calls.some((c) => c.includes("/commits/")));
+	});
 });
 
 describe("collectMergedPrs — pagination", () => {

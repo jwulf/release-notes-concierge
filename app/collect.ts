@@ -80,7 +80,14 @@ function readEnv(name: string): string | undefined {
 }
 
 function authHeaders(token: string | undefined): Record<string, string> {
-	const resolved = token ?? readEnv("GITHUB_TOKEN") ?? readEnv("GH_TOKEN");
+	// Treat an explicitly-provided empty/whitespace token as "unset" so the
+	// documented GITHUB_TOKEN / GH_TOKEN fallback still applies (callers often
+	// pass env values straight through, which may be empty strings).
+	const explicit = token?.trim();
+	const resolved =
+		(explicit !== undefined && explicit !== "" ? explicit : undefined) ??
+		readEnv("GITHUB_TOKEN")?.trim() ??
+		readEnv("GH_TOKEN")?.trim();
 	const headers: Record<string, string> = {
 		Accept: "application/vnd.github+json",
 		"X-GitHub-Api-Version": "2022-11-28",
@@ -201,7 +208,15 @@ export async function collectMergedPrs(
 	const base = (options.apiBase ?? DEFAULT_API_BASE).replace(/\/$/, "");
 
 	const since = await resolveSinceDate(owner, name, options, fetchImpl, base);
-	const sinceMs = since === null ? Number.NEGATIVE_INFINITY : Date.parse(since);
+	let sinceMs = Number.NEGATIVE_INFINITY;
+	if (since !== null) {
+		sinceMs = Date.parse(since);
+		if (Number.isNaN(sinceMs)) {
+			// A NaN cutoff would make every `> sinceMs` comparison false and
+			// silently return an empty list — fail fast with a clear error instead.
+			throw new Error(`could not parse since cutoff "${since}" as a date`);
+		}
+	}
 
 	const collected: NormalizedPr[] = [];
 	let url: string | null =
