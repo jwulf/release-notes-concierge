@@ -67,7 +67,7 @@ function coerceInput(vars: Record<string, unknown>): PublishInput {
 	const draftId = vars.draftId ?? vars.draft_id ?? vars.id;
 	const repo = vars.repo;
 	const notesMd = vars.notesMd ?? vars.notes_md;
-	const tag = vars.tag ?? vars.since_tag ?? vars.sinceTag;
+	const tag = vars.tag;
 	if (draftId === undefined || draftId === null || draftId === "") {
 		throw new Error("publish: missing draftId");
 	}

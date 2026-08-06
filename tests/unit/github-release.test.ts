@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
 	type FetchLike,
-	GithubApiError,
+	GitHubApiError,
 	upsertRelease,
 } from "../../workers/lib/github-release.ts";
 
@@ -213,7 +213,7 @@ describe("upsertRelease", () => {
 		assert.equal(calls.filter((c) => c.method === "POST").length, 1);
 	});
 
-	it("throws a GithubApiError on a non-ok create response", async () => {
+	it("throws a GitHubApiError on a non-ok create response", async () => {
 		const { fetch } = fakeFetch((call) => {
 			if (isTagLookup(call)) {
 				return { ok: false, status: 404, body: {} };
@@ -226,7 +226,7 @@ describe("upsertRelease", () => {
 
 		await assert.rejects(
 			() => upsertRelease({ repo: "o/r", tag: "v9", body: "b" }, opts(fetch)),
-			(err: unknown) => err instanceof GithubApiError && err.status === 422,
+			(err: unknown) => err instanceof GitHubApiError && err.status === 422,
 		);
 	});
 

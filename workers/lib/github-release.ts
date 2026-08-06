@@ -66,11 +66,11 @@ export interface UpsertReleaseOptions {
 
 const DEFAULT_API_URL = "https://api.github.com";
 
-class GithubApiError extends Error {
+class GitHubApiError extends Error {
 	readonly status: number;
 	constructor(status: number, message: string) {
 		super(message);
-		this.name = "GithubApiError";
+		this.name = "GitHubApiError";
 		this.status = status;
 	}
 }
@@ -95,14 +95,14 @@ function headers(token: string): Record<string, string> {
 	};
 }
 
-interface GithubRelease {
+interface GitHubRelease {
 	id: number;
 	html_url: string;
 	tag_name: string;
 }
 
 function toResult(
-	release: GithubRelease,
+	release: GitHubRelease,
 	action: "created" | "updated",
 ): ReleaseResult {
 	return {
@@ -173,7 +173,7 @@ async function findReleaseByTag(
 	base: string,
 	tag: string,
 	token: string,
-): Promise<GithubRelease | undefined> {
+): Promise<GitHubRelease | undefined> {
 	// Fast path: the tags endpoint resolves a *published* release by its git tag.
 	const res = await doFetch(`${base}/tags/${encodeURIComponent(tag)}`, {
 		method: "GET",
@@ -194,7 +194,7 @@ async function findReleaseInList(
 	base: string,
 	tag: string,
 	token: string,
-): Promise<GithubRelease | undefined> {
+): Promise<GitHubRelease | undefined> {
 	const perPage = 100;
 	for (let page = 1; page <= 100; page += 1) {
 		const res = await doFetch(`${base}?per_page=${perPage}&page=${page}`, {
@@ -203,12 +203,12 @@ async function findReleaseInList(
 		});
 		const text = await res.text();
 		if (!res.ok) {
-			throw new GithubApiError(
+			throw new GitHubApiError(
 				res.status,
 				`failed to list releases: HTTP ${res.status} ${text}`.trim(),
 			);
 		}
-		const releases = JSON.parse(text) as GithubRelease[];
+		const releases = JSON.parse(text) as GitHubRelease[];
 		if (!Array.isArray(releases) || releases.length === 0) {
 			return undefined;
 		}
@@ -226,19 +226,23 @@ async function findReleaseInList(
 async function readRelease(
 	res: { ok: boolean; status: number; text(): Promise<string> },
 	what: string,
-): Promise<GithubRelease> {
+): Promise<GitHubRelease> {
 	const text = await res.text();
 	if (!res.ok) {
-		throw new GithubApiError(
+		throw new GitHubApiError(
 			res.status,
 			`failed to ${what}: HTTP ${res.status} ${text}`.trim(),
 		);
 	}
-	const parsed = JSON.parse(text) as GithubRelease;
-	if (typeof parsed.id !== "number" || typeof parsed.html_url !== "string") {
+	const parsed = JSON.parse(text) as GitHubRelease;
+	if (
+		typeof parsed.id !== "number" ||
+		typeof parsed.html_url !== "string" ||
+		typeof parsed.tag_name !== "string"
+	) {
 		throw new Error(`failed to ${what}: unexpected response ${text}`);
 	}
 	return parsed;
 }
 
-export { GithubApiError };
+export { GitHubApiError };
