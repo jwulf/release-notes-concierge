@@ -90,8 +90,11 @@ Tests live under `tests/` and run on the Node built-in test runner:
 
 Write tests with `node:test` + `node:assert/strict` (keep imports to `node:`
 builtins and the app's own modules so they also pass `deno check`). **Feature
-sub-issues (#2–#5) add their own tests here** — drop a `*.test.ts` file into the
-matching directory; `npm run test` (and CI) pick it up automatically. See
+sub-issues (#2–#5) add their own tests here** — drop a `*.test.ts` file directly
+into `tests/unit/` and `npm run test` (and CI, which runs that script) picks it
+up automatically. The globs are non-recursive and per-directory: files under
+`tests/integration/` run via `npm run test:integration` (not part of CI by
+default), and nested subdirectories aren't matched. See
 `tests/unit/scaffold.test.ts` for the shape.
 
 ## One scaffold, then feature waves
