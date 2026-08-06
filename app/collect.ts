@@ -191,13 +191,21 @@ async function resolveSinceDate(
 }
 
 function normalize(pr: GhPull): NormalizedPr {
+	// normalize is only reached after the `merged_at === null` guard in the
+	// pagination loop, so this branch should never fire. Fail fast instead of
+	// emitting an empty string, which would silently violate the
+	// NormalizedPr.merged_at ISO-timestamp contract.
+	if (pr.merged_at === null) {
+		throw new Error(
+			`normalize called with unmerged PR #${pr.number} (merged_at is null)`,
+		);
+	}
 	return {
 		number: pr.number,
 		title: pr.title,
 		author: pr.user?.login ?? null,
 		labels: (pr.labels ?? []).map((l) => l.name ?? "").filter((n) => n !== ""),
-		// Only called for merged PRs, so merged_at is non-null here.
-		merged_at: pr.merged_at ?? "",
+		merged_at: pr.merged_at,
 	};
 }
 
