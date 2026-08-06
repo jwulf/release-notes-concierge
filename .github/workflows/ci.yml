@@ -11,8 +11,13 @@ permissions:
 
 jobs:
   verify:
-    name: verify (Node + Deno)
+    name: verify (Node ${{ matrix.node-version }} + Deno)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Test the minimum supported runtime (package.json engines) and the latest.
+        node-version: ["22.6", "24"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies

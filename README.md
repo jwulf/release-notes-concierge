@@ -40,9 +40,9 @@ repo. This app is also a live test of the Nano delegation -> PR-convergence -> m
 ```bash
 npm install        # installs deps and wires git hooks (via the `prepare` script)
 npm run gen        # derive typed artifacts from nano.app.json (never committed)
-npm run lint       # biome check (lint + format) over app/workers/pages/actions/tests
+npm run lint       # biome check (lint + format) over main.ts/app/workers/pages/actions/tests
 npm run typecheck  # tsc --noEmit -p tsconfig.check.json
-npm run test       # node --test over tests/unit/*.test.ts
+npm run test       # node --test (--experimental-strip-types) over tests/unit/*.test.ts
 npm run check      # urban manifest + model validation
 npm start          # run against a Nano engine (CAMUNDA_REST_ADDRESS, default :8080/v2)
 ```

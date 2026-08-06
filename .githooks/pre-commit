@@ -10,7 +10,12 @@
 set -euo pipefail
 
 # Only act on staged, non-deleted TS files in the linted surfaces.
-mapfile -d '' staged < <(git diff --cached --name-only --diff-filter=d -z -- \
+# Use a portable read loop instead of `mapfile` (a Bash 4+ builtin) so the hook
+# also works under the default macOS Bash 3.2.
+staged=()
+while IFS= read -r -d '' file; do
+  staged+=("$file")
+done < <(git diff --cached --name-only --diff-filter=d -z -- \
   '*.ts' ':(exclude)nano-generated/**' ':(exclude)**/templates/**')
 
 if [ ${#staged[@]} -eq 0 ]; then
