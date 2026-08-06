@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Pre-push hook (c8ctl-style): run the full verify aggregate before pushing.
+#
+# `npm run verify` == gen && lint && typecheck && test && check — the same gates
+# CI runs — so a push that would fail CI is caught locally first. Skips
+# gracefully if node_modules isn't installed yet.
+set -euo pipefail
+
+if [ ! -d node_modules ]; then
+  echo "pre-push: skipping verify — node_modules missing. Run 'npm install'."
+  exit 0
+fi
+
+echo "pre-push: running 'npm run verify'…"
+npm run verify

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Pre-commit hook (c8ctl-style): lint + typecheck before a commit lands.
+#
+# Runs a fast subset of the CI gates locally (lint + typecheck only; CI also
+# runs `gen`, `test`, and `check`):
+#   1. biome check --fix on staged TS files (lint + format), then re-stages them.
+#   2. tsc --noEmit -p tsconfig.check.json to catch type/parse errors.
+#
+# Tools are invoked via `npx --no-install`, so the hook degrades gracefully to a
+# skip (non-fatal) when deps aren't installed yet — run `npm install` to enable.
+set -euo pipefail
+
+# Only act on staged, non-deleted TS files, excluding generated and template
+# sources (nano-generated/** and **/templates/**). Any other staged *.ts is
+# included regardless of directory.
+# Use a portable read loop instead of `mapfile` (a Bash 4+ builtin) so the hook
+# also works under the default macOS Bash 3.2.
+staged=()
+while IFS= read -r -d '' file; do
+  staged+=("$file")
+done < <(git diff --cached --name-only --diff-filter=d -z -- \
+  '*.ts' ':(exclude)nano-generated/**' ':(exclude)**/templates/**')
+
+if [ ${#staged[@]} -eq 0 ]; then
+  exit 0
+fi
+
+EXIT_CODE=0
+
+# 1. Biome (lint + format). Skip if not installed.
+if npx --no-install biome --version >/dev/null 2>&1; then
+  npx --no-install biome check --fix -- "${staged[@]}" || EXIT_CODE=$?
+  for f in "${staged[@]}"; do
+    [ -f "$f" ] && git add -- "$f"
+  done
+else
+  echo "pre-commit: skipping biome — not installed. Run 'npm install'."
+fi
+
+# 2. Typecheck the whole project (fast, catches cross-file breakage). Skip if no tsc.
+if npx --no-install tsc --version >/dev/null 2>&1; then
+  npx --no-install tsc --noEmit -p tsconfig.check.json || EXIT_CODE=$?
+else
+  echo "pre-commit: skipping tsc — not installed. Run 'npm install'."
+fi
+
+exit $EXIT_CODE
