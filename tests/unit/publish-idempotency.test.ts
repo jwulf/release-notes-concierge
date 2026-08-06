@@ -7,18 +7,14 @@
 //      exists (ordering: side effect first, status second).
 //   3. Re-running publish never diverges: the persisted URL always equals the
 //      release the client resolved.
-//   4. `upsertRelease` never issues more than one create for a tag across re-runs,
-//      and updates a pre-existing tag/release in place (no duplicate).
 //
 // They complement `publish-worker.test.ts` / `github-release.test.ts`, targeting
-// the invariants those files assert about but do not fully pin down.
+// the invariants those files assert about but do not fully pin down. The
+// `upsertRelease` create/PATCH-idempotency invariants live in
+// `github-release.test.ts`; this file stays focused on publish orchestration.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-	type FetchLike,
-	upsertRelease,
-} from "../../workers/lib/github-release.ts";
 import {
 	type DraftStore,
 	PUBLISHED_STATUS,
@@ -141,101 +137,5 @@ describe("publish idempotency: re-run never diverges", () => {
 		assert.equal(first.releaseUrl, url);
 		assert.equal(second.releaseUrl, first.releaseUrl);
 		assert.deepEqual(writes, [url, url]);
-	});
-});
-
-// ── A pre-existing tag/release must be updated in place, never duplicated. ──
-
-interface Call {
-	url: string;
-	method: string;
-	body?: unknown;
-}
-
-function fakeFetch(
-	responder: (call: Call) => {
-		ok: boolean;
-		status: number;
-		body: unknown;
-	},
-): { fetch: FetchLike; calls: Call[] } {
-	const calls: Call[] = [];
-	const fetchImpl: FetchLike = (url, init) => {
-		const call: Call = {
-			url,
-			method: init?.method ?? "GET",
-			body: init?.body ? JSON.parse(init.body) : undefined,
-		};
-		calls.push(call);
-		const r = responder(call);
-		const text = JSON.stringify(r.body);
-		return Promise.resolve({
-			ok: r.ok,
-			status: r.status,
-			text: () => Promise.resolve(text),
-			json: () => Promise.resolve(r.body),
-		});
-	};
-	return { fetch: fetchImpl, calls };
-}
-
-describe("upsertRelease: a pre-existing tag is updated, never duplicated", () => {
-	it("PATCHes the existing published release and issues zero POSTs", async () => {
-		const existing = {
-			id: 7,
-			html_url: "https://github.com/o/r/releases/tag/v9",
-			tag_name: "v9",
-		};
-		const { fetch, calls } = fakeFetch(() => {
-			// Tag lookup resolves the pre-existing release; PATCH echoes it back.
-			return { ok: true, status: 200, body: existing };
-		});
-		const res = await upsertRelease(
-			{ repo: "o/r", tag: "v9", body: "updated notes" },
-			{ token: "t", fetchImpl: fetch },
-		);
-		assert.equal(res.action, "updated");
-		assert.equal(
-			calls.filter((c) => c.method === "POST").length,
-			0,
-			"a pre-existing release must never be re-created",
-		);
-		assert.equal(calls.filter((c) => c.method === "PATCH").length, 1);
-	});
-
-	it("issues exactly one POST across a create-then-rerun sequence", async () => {
-		let created: { id: number; html_url: string; tag_name: string } | null =
-			null;
-		const { fetch, calls } = fakeFetch((call) => {
-			const isTag = call.method === "GET" && call.url.includes("/tags/");
-			const isList = call.method === "GET" && call.url.includes("per_page");
-			if (isTag) {
-				return created
-					? { ok: true, status: 200, body: created }
-					: { ok: false, status: 404, body: { message: "Not Found" } };
-			}
-			if (isList) {
-				return { ok: true, status: 200, body: created ? [created] : [] };
-			}
-			if (call.method === "POST") {
-				created = {
-					id: 100,
-					html_url: "https://github.com/o/r/releases/tag/v10",
-					tag_name: "v10",
-				};
-				return { ok: true, status: 201, body: created };
-			}
-			return { ok: true, status: 200, body: created };
-		});
-		const opts = { token: "t", fetchImpl: fetch };
-		const a = await upsertRelease({ repo: "o/r", tag: "v10", body: "n" }, opts);
-		const b = await upsertRelease({ repo: "o/r", tag: "v10", body: "n" }, opts);
-		assert.equal(a.action, "created");
-		assert.equal(b.action, "updated");
-		assert.equal(
-			calls.filter((c) => c.method === "POST").length,
-			1,
-			"re-running publish must never create a second release",
-		);
 	});
 });
