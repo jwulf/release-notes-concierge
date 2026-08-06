@@ -32,6 +32,19 @@
         "message": { "type": "string" },
         "createdAt": { "type": "datetime", "optional": true }
       }
+    },
+    "releaseDraft": {
+      "name": "ReleaseDraft",
+      "table": "release_drafts",
+      "fields": {
+        "repo": { "type": "string" },
+        "since_tag": { "type": "string", "optional": true },
+        "head": { "type": "string", "optional": true },
+        "status": { "type": "string", "optional": true },
+        "notes_md": { "type": "string", "optional": true },
+        "created_at": { "type": "datetime", "optional": true },
+        "updated_at": { "type": "datetime", "optional": true }
+      }
     }
   },
 
@@ -60,6 +73,7 @@
 
   "workers": [
     { "taskType": "release-notes-concierge.greet", "handler": "workers/greet.ts" },
-    { "taskType": "release-notes-concierge.publish", "handler": "workers/publish.ts" }
+    { "taskType": "release-notes-concierge.publish", "handler": "workers/publish.ts" },
+    { "taskType": "release-notes-concierge.collect", "handler": "workers/collect.ts" }
   ]
 }
