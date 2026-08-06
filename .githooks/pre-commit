@@ -10,7 +10,9 @@
 # skip (non-fatal) when deps aren't installed yet — run `npm install` to enable.
 set -euo pipefail
 
-# Only act on staged, non-deleted TS files in the linted surfaces.
+# Only act on staged, non-deleted TS files, excluding generated and template
+# sources (nano-generated/** and **/templates/**). Any other staged *.ts is
+# included regardless of directory.
 # Use a portable read loop instead of `mapfile` (a Bash 4+ builtin) so the hook
 # also works under the default macOS Bash 3.2.
 staged=()

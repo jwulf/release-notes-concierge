@@ -75,7 +75,8 @@ by these same conventions.
 
 `npm install` runs a `prepare` script that points `core.hooksPath` at `.githooks/`:
 
-- **pre-commit** — `lint` + `typecheck` on the staged surfaces.
+- **pre-commit** — `lint`/format staged `*.ts` (via Biome), then `typecheck` the
+  whole project (`tsc -p tsconfig.check.json` is project-wide, not staged-scoped).
 - **pre-push** — the full `verify` aggregate.
 
 Hooks degrade gracefully (skip, non-fatal) when tooling isn't installed yet.
