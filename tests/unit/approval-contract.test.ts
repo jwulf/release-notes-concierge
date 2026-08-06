@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 // only thing that advances the process past its `await-approval` message catch (#3).
 // Each slice was previously tested in isolation, so a fatal cross-slice divergence
 // slipped through: the page published `release-notes-concierge.approve` /
-// `.request-changes`, but the process subscribes to `approval-concierge.approval-decision`
+// `.request-changes`, but the process subscribes to `release-notes-concierge.approval-decision`
 // and branches on a `decision` variable — messages the page never sent. The published
 // messages therefore never correlate, the token wedges forever at the catch, and
 // `publish` is unreachable (S1).
@@ -88,11 +88,17 @@ function acceptedMessageNames(): Set<string> {
  * its approve branch requires the `decision` variable to hold. */
 function approvalCatchContract(): { message: string; approveValue: string } {
 	const bpmn = read("processes/release-notes.bpmn");
-	const msg =
-		/<bpmn:message\b[^>]*id="Message_approvalDecision"[^>]*name="([^"]+)"/.exec(
-			bpmn,
-		);
-	assert.ok(msg, "BPMN must declare the approval-decision catch message");
+	// Match the whole <bpmn:message ...> opening tag by its id, then pull `name`
+	// out of it — XML attribute order is not significant, so we must not assume
+	// `id` precedes `name`.
+	const msgTag =
+		/<bpmn:message\b[^>]*\bid="Message_approvalDecision"[^>]*>/.exec(bpmn);
+	assert.ok(msgTag, "BPMN must declare the approval-decision catch message");
+	const msg = /\bname="([^"]+)"/.exec(msgTag[0]);
+	assert.ok(
+		msg,
+		"the approval-decision catch message must declare a `name` attribute",
+	);
 	const cond =
 		/<bpmn:conditionExpression[^>]*>\s*=\s*decision\s*=\s*"([^"]+)"\s*<\/bpmn:conditionExpression>/.exec(
 			bpmn,
@@ -153,8 +159,14 @@ describe("approval seam — decision routing (approve reaches publish, request-c
 		const { approveValue } = approvalCatchContract();
 		const req = pagePublishActions().find((a) => /detailForm/i.test(a.where));
 		assert.ok(req, "a request-changes form must exist");
+		const reqDecision = req.action.variables?.decision;
+		assert.ok(
+			typeof reqDecision === "string" && reqDecision.length > 0,
+			"request-changes must send an explicit, non-empty `decision`, or the " +
+				"gateway falls through on an absent value instead of an intended route",
+		);
 		assert.notEqual(
-			req.action.variables?.decision,
+			reqDecision,
 			approveValue,
 			"request-changes must NOT send the approve decision, or it would wrongly publish",
 		);
@@ -172,6 +184,11 @@ describe("approval seam — correlation isolates concurrent drafts (no cross-wir
 		const grid = page.nodes.find(
 			// biome-ignore lint/suspicious/noExplicitAny: untyped node.
 			(n: any) => n.type === "dataGrid",
+		);
+		assert.ok(
+			grid?.props?.columns,
+			"home.page.json must contain a dataGrid node with `props.columns` so " +
+				"correlation keys can be checked against the loaded row fields",
 		);
 		// biome-ignore lint/suspicious/noExplicitAny: untyped columns.
 		const columns = new Set(grid.props.columns.map((c: any) => c.field));
