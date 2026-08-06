@@ -117,6 +117,7 @@ describe("home.page.json — request-changes action", () => {
 	it("publishes the request-changes message correlated by the draft id and captures feedback", () => {
 		const form = grid(loadPage()).detail?.form;
 		assert.ok(form, "the detail view must have a request-changes form");
+		assert.equal(form.action.kind, "publishMessage");
 		assert.equal(form.action.message, REQUEST_CHANGES_MESSAGE);
 		assert.equal(form.action.correlationKeyField, CORRELATION_KEY_FIELD);
 		// The reviewer's feedback text must be threaded to the revise task.

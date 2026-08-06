@@ -74,6 +74,7 @@
             "inputLabel": "What should the re-draft change?",
             "submitLabel": "Request changes",
             "action": {
+              "kind": "publishMessage",
               "message": "release-notes-concierge.request-changes",
               "correlationKeyField": "id"
             }
