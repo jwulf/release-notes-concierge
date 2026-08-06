@@ -42,6 +42,7 @@
         "head": { "type": "string", "optional": true },
         "status": { "type": "string", "optional": true },
         "notes_md": { "type": "string", "optional": true },
+        "release_url": { "type": "string", "optional": true },
         "created_at": { "type": "datetime", "optional": true },
         "updated_at": { "type": "datetime", "optional": true }
       }
