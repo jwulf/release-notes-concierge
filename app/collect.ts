@@ -146,13 +146,20 @@ async function resolveSinceDate(
 	fetchImpl: typeof fetch,
 	base: string,
 ): Promise<string | null> {
-	if (options.sinceDate !== undefined && options.sinceDate !== "") {
-		return options.sinceDate;
+	// Encode each path segment so an owner/name containing spaces or path-like
+	// characters can't produce a malformed URL or reach an unintended API path.
+	const ownerSeg = encodeURIComponent(owner);
+	const nameSeg = encodeURIComponent(name);
+
+	const sinceDate = options.sinceDate?.trim();
+	if (sinceDate !== undefined && sinceDate !== "") {
+		return sinceDate;
 	}
 
-	let tag = options.sinceTag;
+	// Treat a whitespace-only tag as unset so it doesn't become a bogus ref.
+	let tag = options.sinceTag?.trim();
 	if (tag === undefined || tag === "") {
-		const releaseUrl = `${base}/repos/${owner}/${name}/releases/latest`;
+		const releaseUrl = `${base}/repos/${ownerSeg}/${nameSeg}/releases/latest`;
 		const res = await fetchImpl(releaseUrl, {
 			headers: authHeaders(options.token),
 		});
@@ -170,7 +177,7 @@ async function resolveSinceDate(
 
 	// Resolve the tag to its underlying commit's committer date — the true
 	// boundary. The commits endpoint resolves a tag name as a ref.
-	const commitUrl = `${base}/repos/${owner}/${name}/commits/${encodeURIComponent(tag)}`;
+	const commitUrl = `${base}/repos/${ownerSeg}/${nameSeg}/commits/${encodeURIComponent(tag)}`;
 	const { body } = await ghJson<GhCommitRef>(
 		commitUrl,
 		fetchImpl,
@@ -225,7 +232,7 @@ export async function collectMergedPrs(
 
 	const collected: NormalizedPr[] = [];
 	let url: string | null =
-		`${base}/repos/${owner}/${name}/pulls` +
+		`${base}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls` +
 		"?state=closed&sort=updated&direction=desc&per_page=100";
 
 	while (url !== null) {
