@@ -44,7 +44,7 @@ npm run lint       # biome check (lint + format) over main.ts/app/workers/pages/
 npm run typecheck  # tsc --noEmit -p tsconfig.check.json
 npm run test       # node --test (--experimental-strip-types) over tests/unit/*.test.ts
 npm run check      # urban manifest + model validation
-npm start          # run against a Nano engine (CAMUNDA_REST_ADDRESS, default :8080/v2)
+npm start          # run against a Nano engine (CAMUNDA_REST_ADDRESS, default http://localhost:8080/v2)
 ```
 
 ### The dev workflow: gen → lint → typecheck → test → check
