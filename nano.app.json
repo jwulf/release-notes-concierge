@@ -49,6 +49,7 @@
   },
 
   "workers": [
-    { "taskType": "release-notes-concierge.greet", "handler": "workers/greet.ts" }
+    { "taskType": "release-notes-concierge.greet", "handler": "workers/greet.ts" },
+    { "taskType": "release-notes-concierge.publish", "handler": "workers/publish.ts" }
   ]
 }
