@@ -130,9 +130,17 @@ describe("QA5 — sensitive actions are authorized", () => {
 	it("gates the pages surface to a non-empty role set", () => {
 		const m = loadManifest();
 		const surfaces = m.security?.rules?.surfaces ?? {};
-		const covering = Object.entries(surfaces).filter(
-			([, roles]) => Array.isArray(roles) && roles.length > 0,
-		);
+		// The guard must specifically confirm the *pages* surface (the approval UI) is
+		// gated — a non-empty rule set that only authorizes some other surface (e.g.
+		// `taskInbox`) leaves the approval pages ungated and must not pass.
+		const covering = Object.entries(surfaces).filter(([key, roles]) => {
+			const matches =
+				key === "pages" ||
+				key === "pages/*" ||
+				key.startsWith("pages/") ||
+				key === "*";
+			return matches && Array.isArray(roles) && roles.length > 0;
+		});
 		assert.ok(
 			covering.length > 0,
 			"no rules.surfaces entry authorizes the pages surface — the approval UI is ungated",

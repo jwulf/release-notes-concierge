@@ -41,10 +41,22 @@ export function parseAllowedRepos(raw: string | undefined | null): string[] {
 		.filter((entry) => entry.length > 0);
 }
 
+// A single `owner`/`name` path segment. GitHub owner and repo names are limited to
+// ASCII alphanumerics plus `-`, `_`, and `.` — so anything containing a path/query
+// metacharacter (`?`, `#`, `%`, `:`, whitespace, …) or a `.`/`..` traversal segment
+// is rejected before `repo` can be interpolated into a GitHub API URL path.
+const SAFE_SEGMENT = /^[a-z0-9._-]+$/;
+
+function isSafeSegment(segment: string): boolean {
+	return SAFE_SEGMENT.test(segment) && segment !== "." && segment !== "..";
+}
+
 /**
  * Whether `repo` (`owner/name`) is authorized by `allowed`. Matching is
  * case-insensitive; an `owner/*` entry authorizes every repo under that owner. A
- * malformed `repo` (not exactly `owner/name`) is never allowed.
+ * malformed `repo` — not exactly `owner/name`, or containing characters that are not
+ * valid/safe in a GitHub API path segment (e.g. `?`, `#`, `%`, `..`) — is never
+ * allowed, so a broad `owner/*` entry can't be abused with path/query injection.
  */
 export function isRepoAllowed(
 	repo: string,
@@ -53,6 +65,9 @@ export function isRepoAllowed(
 	const normalized = repo.trim().toLowerCase();
 	const parts = normalized.split("/");
 	if (parts.length !== 2 || !parts[0] || !parts[1]) {
+		return false;
+	}
+	if (!isSafeSegment(parts[0]) || !isSafeSegment(parts[1])) {
 		return false;
 	}
 	const [owner] = parts;

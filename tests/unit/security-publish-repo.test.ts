@@ -50,6 +50,20 @@ describe("repo allow-list — membership", () => {
 		assert.equal(isRepoAllowed("owner/repo", []), false);
 	});
 
+	it("rejects path/query injection even under an owner/* wildcard", () => {
+		// A broad `owner/*` entry must not let an untrusted `repo` smuggle path or query
+		// metacharacters into the GitHub API URL.
+		assert.equal(isRepoAllowed("acme/..", ["acme/*"]), false);
+		assert.equal(isRepoAllowed("acme/../secrets", ["acme/*"]), false);
+		assert.equal(isRepoAllowed("acme/repo?x=1", ["acme/*"]), false);
+		assert.equal(isRepoAllowed("acme/repo#frag", ["acme/*"]), false);
+		assert.equal(isRepoAllowed("acme/repo%2f", ["acme/*"]), false);
+		assert.equal(isRepoAllowed("acme/repo:tag", ["acme/*"]), false);
+		assert.equal(isRepoAllowed("acme/re po", ["acme/*"]), false);
+		// A legitimate name with the allowed `.`/`-`/`_` set still passes.
+		assert.equal(isRepoAllowed("acme/my.repo-1_x", ["acme/*"]), true);
+	});
+
 	it("assertRepoAllowed throws RepoNotAllowedError on a denied repo", () => {
 		assert.throws(
 			() => assertRepoAllowed("attacker/evil", ["owner/repo"]),
