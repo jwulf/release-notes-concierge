@@ -1,0 +1,86 @@
+{
+  "id": "home",
+  "title": "Release Notes Concierge",
+  "nodes": [
+    {
+      "type": "text",
+      "props": { "variant": "heading", "text": "Release drafts" }
+    },
+    {
+      "type": "text",
+      "props": {
+        "variant": "sub",
+        "text": "Review a drafted release, approve it to publish, or send it back with feedback for a re-draft."
+      }
+    },
+    {
+      "type": "dataGrid",
+      "props": {
+        "title": "Drafts",
+        "refreshMs": 5000,
+        "data": {
+          "source": "app",
+          "table": "release_drafts",
+          "filter": [],
+          "orderBy": { "field": "created_at", "dir": "desc" }
+        },
+        "tabs": [
+          {
+            "label": "Awaiting approval",
+            "filter": [{ "field": "status", "eq": "awaiting_approval" }]
+          },
+          { "label": "All", "filter": [] },
+          {
+            "label": "Published",
+            "filter": [{ "field": "status", "eq": "published" }]
+          }
+        ],
+        "columns": [
+          { "field": "id", "header": "ID" },
+          { "field": "repo", "header": "Repo" },
+          { "field": "status", "header": "Status" },
+          { "field": "since_tag", "header": "Since tag" },
+          { "field": "head", "header": "Head" },
+          { "field": "created_at", "header": "Created" }
+        ],
+        "rowActions": [
+          {
+            "label": "Approve",
+            "confirm": "Approve this draft and publish the release?",
+            "showWhenField": "status",
+            "action": {
+              "kind": "publishMessage",
+              "message": "release-notes-concierge.approve",
+              "correlationKeyField": "id"
+            }
+          }
+        ],
+        "detail": {
+          "linkField": "release_url",
+          "fields": [
+            { "label": "Repo", "field": "repo" },
+            { "label": "Status", "field": "status" },
+            { "label": "Since tag", "field": "since_tag" },
+            { "label": "Head", "field": "head" },
+            { "label": "Notes (markdown)", "field": "notes_md" },
+            { "label": "Created", "field": "created_at" },
+            { "label": "Updated", "field": "updated_at" }
+          ],
+          "form": {
+            "title": "Request changes",
+            "showWhenField": "status",
+            "promptField": "notes_md",
+            "inputKey": "feedback",
+            "inputLabel": "What should the re-draft change?",
+            "submitLabel": "Request changes",
+            "action": {
+              "kind": "publishMessage",
+              "message": "release-notes-concierge.request-changes",
+              "correlationKeyField": "id"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
