@@ -80,14 +80,19 @@ function readEnv(name: string): string | undefined {
 }
 
 function authHeaders(token: string | undefined): Record<string, string> {
-	// Treat an explicitly-provided empty/whitespace token as "unset" so the
+	// Treat an empty/whitespace value as "unset" for every candidate so the
 	// documented GITHUB_TOKEN / GH_TOKEN fallback still applies (callers often
-	// pass env values straight through, which may be empty strings).
-	const explicit = token?.trim();
+	// pass env values straight through, which may be empty strings). This must
+	// hold for the env vars too: a whitespace-only GITHUB_TOKEN must not shadow
+	// a real GH_TOKEN.
+	const normalize = (value: string | undefined): string | undefined => {
+		const trimmed = value?.trim();
+		return trimmed !== undefined && trimmed !== "" ? trimmed : undefined;
+	};
 	const resolved =
-		(explicit !== undefined && explicit !== "" ? explicit : undefined) ??
-		readEnv("GITHUB_TOKEN")?.trim() ??
-		readEnv("GH_TOKEN")?.trim();
+		normalize(token) ??
+		normalize(readEnv("GITHUB_TOKEN")) ??
+		normalize(readEnv("GH_TOKEN"));
 	const headers: Record<string, string> = {
 		Accept: "application/vnd.github+json",
 		"X-GitHub-Api-Version": "2022-11-28",
