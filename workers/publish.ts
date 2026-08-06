@@ -116,10 +116,22 @@ export async function publishRelease(
 	});
 
 	const now = (deps.now ?? (() => new Date().toISOString()))();
-	await deps.store.markPublished(input.draftId, {
+	const rows = await deps.store.markPublished(input.draftId, {
 		releaseUrl: result.htmlUrl,
 		updatedAt: now,
 	});
+	// `markPublished` returns the number of `release_drafts` rows it updated. A real
+	// release now exists on GitHub, so persisting its URL MUST land on the draft row.
+	// If it matched nothing (stale/wrong draftId, deleted row) we would otherwise
+	// return `published` with the release URL silently dropped — an inconsistent row.
+	// Fail loudly instead so the job retries rather than reporting a phantom publish.
+	if (rows < 1) {
+		throw new Error(
+			`publish: released ${input.repo}@${input.tag} (${result.htmlUrl}) but no release_drafts row matched draftId=${String(
+				input.draftId,
+			)} — release URL not persisted`,
+		);
+	}
 
 	return {
 		status: PUBLISHED_STATUS,
