@@ -40,7 +40,7 @@
         "repo": { "type": "string" },
         "since_tag": { "type": "string", "optional": true },
         "head": { "type": "string", "optional": true },
-        "status": { "type": "string" },
+        "status": { "type": "string", "optional": true },
         "notes_md": { "type": "string", "optional": true },
         "created_at": { "type": "datetime", "optional": true },
         "updated_at": { "type": "datetime", "optional": true }
