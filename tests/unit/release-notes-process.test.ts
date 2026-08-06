@@ -113,18 +113,24 @@ describe("release-notes process", () => {
 			reachable(graph, "revise", "await-approval"),
 			"revise loops back to await-approval",
 		);
-		// The catch event must accept both the first draft and every re-draft.
+		// Both the initial draft and every re-draft persist their notes and then
+		// re-enter the same catch — via the shared `persist` step — so the human
+		// reviews the freshly drafted notes on the row.
+		assert.ok(
+			reachable(graph, "draft", "await-approval"),
+			"initial draft reaches await-approval",
+		);
 		const await_ = elementBody(xml, "intermediateCatchEvent", "await-approval");
 		const incoming = [
 			...await_.matchAll(/<bpmn:incoming>([^<]+)<\/bpmn:incoming>/g),
 		].map((m) => m[1]);
 		assert.ok(
-			incoming.includes("f_draft_await"),
-			"await catches the initial draft",
+			incoming.includes("f_persist_await"),
+			"await catches drafts after they are persisted",
 		);
 		assert.ok(
-			incoming.includes("f_revise_await"),
-			"await catches the revised draft (loop)",
+			reachable(graph, "persist", "await-approval"),
+			"persisted draft reaches await-approval",
 		);
 	});
 
