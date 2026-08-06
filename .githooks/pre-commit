@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pre-commit hook (c8ctl-style): lint + typecheck before a commit lands.
 #
-# Runs the same gates CI enforces, but locally and fast:
+# Runs a fast subset of the CI gates locally (lint + typecheck only; CI also
+# runs `gen`, `test`, and `check`):
 #   1. biome check --fix on staged TS files (lint + format), then re-stages them.
 #   2. tsc --noEmit -p tsconfig.check.json to catch type/parse errors.
 #
