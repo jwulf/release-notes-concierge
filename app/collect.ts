@@ -1,10 +1,9 @@
 // PR collection (epic #1, sub-issue #2): given a target repo, list the pull
 // requests merged since the last release tag and return a normalized list.
 //
-// Host-agnostic — uses the global `fetch` (Node 18+ and Deno) and no runtime
-// imports, so it typechecks and runs identically under both. `fetch` and the
-// API base are injectable so the boundary logic is unit-testable without a
-// network (see tests/unit/collect.test.ts).
+// Node-only — uses the global `fetch` (Node 18+) and no runtime imports, so the
+// boundary logic stays unit-testable. `fetch` and the API base are injectable so
+// it runs without a network (see tests/unit/collect.test.ts).
 
 /** A pull request, normalized to the fields the draft step cares about. */
 export interface NormalizedPr {
@@ -70,13 +69,7 @@ export function parseRepo(repo: string): { owner: string; name: string } {
 }
 
 function readEnv(name: string): string | undefined {
-	// Read a var host-agnostically without a static node: import, so this module
-	// also passes `deno check`. Deno exposes Deno.env; Node exposes process.env.
-	const g = globalThis as {
-		Deno?: { env?: { get(k: string): string | undefined } };
-		process?: { env?: Record<string, string | undefined> };
-	};
-	return g.Deno?.env?.get(name) ?? g.process?.env?.[name];
+	return process.env[name];
 }
 
 function authHeaders(token: string | undefined): Record<string, string> {

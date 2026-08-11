@@ -1,4 +1,4 @@
-// Host-agnostic (Node + Deno) authorization boundary for the publish target repo.
+// Authorization boundary (Node) for the publish target repo.
 //
 // The `repo` a release is published to originates in the *untrusted* `/hooks/release`
 // webhook body (`correlationKey = body.repo`) and flows unmodified through

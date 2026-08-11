@@ -18,8 +18,7 @@ import { fileURLToPath } from "node:url";
 // `release-notes-concierge.approve` / `.request-changes`, but the model only
 // declares `.approval-decision`. `urban check` did NOT catch it, so the process
 // wedged at await-approval, publish was unreachable, and reviewer feedback never
-// reached `revise`. These are text/JSON parses (no XML dep) so they also pass
-// under `deno check`.
+// reached `revise`. These are text/JSON parses (no XML dep).
 
 const root = new URL("../../", import.meta.url);
 const read = (rel: string) =>

@@ -11,13 +11,14 @@ permissions:
 
 jobs:
   verify:
-    name: verify (Node ${{ matrix.node-version }} + Deno)
+    name: verify (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         # Test the minimum supported runtime (package.json engines) and the latest.
-        node-version: ["22.6", "24"]
+        # 22.13 is the first release to expose node:sqlite unflagged.
+        node-version: ["22.13", "24"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,17 +47,3 @@ jobs:
 
       - name: Validate manifest (urban check)
         run: npm run check
-
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      # Host-agnostic guard: the app must also typecheck under Deno.
-      # --node-modules-dir=none resolves npm deps from Deno's cache instead of
-      # relinking the npm-installed node_modules (dev tooling like biome).
-      # Scope must mirror the Node typecheck (tsconfig.check.json) so a Deno-only
-      # breakage in ANY checked source root — including app/ — is caught here, not
-      # left to slip through as it once did when app/ was omitted (QA6).
-      - name: Typecheck (Deno)
-        run: deno check --node-modules-dir=none main.ts 'app/**/*.ts' 'workers/**/*.ts' 'tests/**/*.ts'

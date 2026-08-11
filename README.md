@@ -65,13 +65,10 @@ npm run verify     # gen && lint && typecheck && test && check
 - **test** — the Node built-in runner (`node --experimental-strip-types --test`).
 - **check** — `urban check` validates the manifest and models.
 
-The Urban runtime is host-agnostic: the app also typechecks under Deno
-(`deno check --node-modules-dir=none main.ts 'app/**/*.ts' 'workers/**/*.ts' 'tests/**/*.ts'`)
-and runs with `deno task start`. **CI runs the full Node pipeline _and_ the Deno
-typecheck on every PR** (`.github/workflows/ci.yml`), so all sub-issue PRs are gated
-by these same conventions. The Deno scope mirrors the Node typecheck
-(`tsconfig.check.json`) so a Deno-only breakage in any source root — `app/`,
-`workers/`, `tests/`, … — is caught on both hosts.
+The app targets **Node only** (minimum `>=22.13`, the first release to expose
+`node:sqlite` unflagged). **CI runs the full Node pipeline on every PR**
+(`.github/workflows/ci.yml`) across the minimum and latest Node versions, so all
+sub-issue PRs are gated by these same conventions.
 
 ### Git hooks
 
@@ -92,7 +89,7 @@ Tests live under `tests/` and run on the Node built-in test runner:
   (`npm run test:integration`).
 
 Write tests with `node:test` + `node:assert/strict` (keep imports to `node:`
-builtins and the app's own modules so they also pass `deno check`). **Feature
+builtins and the app's own modules). **Feature
 sub-issues (#2–#5) add their own tests here** — drop a `*.test.ts` file directly
 into `tests/unit/` and `npm run test` (and CI, which runs that script) picks it
 up automatically. The globs are non-recursive and per-directory: files under
@@ -112,6 +109,6 @@ conventions established here.
 ## Conventions
 
 - Commits are DCO signed-off (`git commit -s`).
-- Dev workflow and CI gates: **gen → lint → typecheck → test → check**, plus a
-  Deno typecheck — all enforced on every PR.
+- Dev workflow and CI gates: **gen → lint → typecheck → test → check** —
+  all enforced on every PR.
 

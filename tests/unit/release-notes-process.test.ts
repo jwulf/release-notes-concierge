@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 // later edit that silently breaks the flow — a dropped ioMapping, a severed
 // revise loop, a renamed agent job type, a wrong message correlation key —
 // fails CI instead of only surfacing at deploy/runtime. They parse the BPMN as
-// text (no XML dep, so they also pass under `deno check`).
+// text (no XML dep).
 
 const bpmnPath = fileURLToPath(
 	new URL("../../processes/release-notes.bpmn", import.meta.url),
