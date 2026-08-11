@@ -20,8 +20,7 @@ import { fileURLToPath } from "node:url";
 // publishes must be a message the model actually accepts, and the approve action must
 // carry the `decision` the process's approve→publish branch requires. They read the
 // model-*derived* accepted-message set (nano-generated/message-io.d.ts) and the BPMN,
-// so they can't be satisfied by the page agreeing with itself. Pure text/JSON parsing,
-// so they also pass under `deno check`.
+// so they can't be satisfied by the page agreeing with itself. Pure text/JSON parsing.
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(here, "..", "..");

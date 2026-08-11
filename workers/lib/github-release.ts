@@ -1,4 +1,4 @@
-// Host-agnostic (Node + Deno) GitHub Release upsert.
+// GitHub Release upsert (Node).
 //
 // The publish step of the Release Notes Concierge turns an approved draft into a
 // real GitHub Release. This module owns that side effect and nothing else: given a
@@ -6,8 +6,8 @@
 // a release for that tag already exists, updates it in place. It never creates a
 // duplicate, which is what makes re-running the publish path safe (idempotent).
 //
-// It talks to the GitHub REST API with the global `fetch`, so it runs unchanged on
-// Node and Deno with no SDK dependency. `fetch` is injectable for tests.
+// It talks to the GitHub REST API with the global `fetch`, so it runs with no SDK
+// dependency. `fetch` is injectable for tests.
 
 /** The minimal `fetch` surface this module needs — lets tests pass a fake. */
 export type FetchLike = (
